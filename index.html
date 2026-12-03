@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>Note Sharing System</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">N</span><span>Notespace</span></div>
+      <button class="new-note" id="new-note"><span>＋</span> New note</button>
+      <div class="nav-label">YOUR SPACE</div>
+      <button class="nav-item active" id="all-notes"><span>▤</span> All notes <span class="count" id="note-count">0</span></button>
+      <button class="nav-item" id="shared-notes"><span>↗</span> Shared with me</button>
+      <div class="folder-heading"><span class="nav-label">FOLDERS</span><button class="folder-add" id="add-folder" title="Add folder" aria-label="Add folder">＋</button></div>
+      <div id="folder-list" class="folder-list"></div>
+      <button class="nav-item" id="remove-lock" hidden>Remove passphrase lock</button>
+      <div class="sidebar-bottom">
+        <div class="profile-icon">Y</div>
+        <div><strong>Your notes</strong><small>Saved on this device</small></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumbs">My workspace <span>/</span> <strong id="view-title">All notes</strong></div>
+        <div class="top-actions">
+          <label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search notes..."></label>
+          <select id="sort-notes" class="toolbar-select" aria-label="Sort notes"><option value="updated">Recently edited</option><option value="created">Date created</option><option value="title">Title</option></select>
+          <select id="tag-filter" class="toolbar-select" aria-label="Filter by tag"><option value="">All tags</option></select>
+          <button class="icon-button" id="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">☾</button>
+          <button class="icon-button" id="lock-toggle" title="Protect notes with a passphrase" aria-label="Lock notes">♙</button>
+          <button class="icon-button" id="import-note" title="Import a note file" aria-label="Import a note file">↓</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="page-heading">
+          <div><p class="eyebrow">YOUR WORKSPACE</p><h1 id="page-title">All notes</h1><p class="subheading" id="page-subtitle">A calm place for all your ideas.</p></div>
+          <button class="primary-button" id="create-note">＋ Create note</button>
+        </div>
+
+        <section id="editor" class="editor-card" hidden>
+          <input id="note-title" class="title-input" maxlength="120" placeholder="Note title" aria-label="Note title">
+          <input id="note-tags" class="tags-input" placeholder="Add tags, separated by commas" aria-label="Note tags">
+          <label class="folder-picker">Folder <select id="note-folder"><option value="">No folder</option></select></label>
+          <textarea id="note-body" placeholder="Start writing your note..." aria-label="Note content"></textarea>
+          <div class="editor-footer"><span id="save-status">Saved on this device</span><div><button class="text-button" id="undo-edit">Undo</button><button class="text-button" id="note-history">History</button><button class="text-button" id="export-text">Export text</button><button class="text-button" id="export-pdf">Print / PDF</button><button class="text-button" id="cancel-edit">Close</button><button class="primary-button" id="save-note">Save note</button></div></div>
+          <div id="history-panel" class="history-panel" hidden></div>
+        </section>
+
+        <div class="notes-heading"><h2 id="list-title">Recent notes</h2><span id="result-count"></span></div>
+        <section id="notes-grid" class="notes-grid" aria-live="polite"></section>
+        <section id="empty-state" class="empty-state" hidden><div class="empty-icon">✎</div><h2 id="empty-title">Your space is ready</h2><p id="empty-message">Create your first note, or import a note someone shared with you.</p><button class="primary-button" id="empty-create">Create your first note</button></section>
+      </section>
+    </main>
+  </div>
+  <section id="lock-screen" class="lock-screen" hidden>
+    <div class="lock-card"><div class="brand-mark">N</div><h1>Notespace is locked</h1><p>Enter your passphrase to unlock your notes.</p><input id="unlock-passphrase" type="password" autocomplete="current-password" placeholder="Passphrase"><button class="primary-button" id="unlock-button">Unlock notes</button><small id="lock-message"></small></div>
+  </section>
+  <script src="renderer.js"></script>
+</body>
+</html>
+
