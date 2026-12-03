@@ -1,3 +1,4 @@
 @echo off
-start "" "%~dp0index.html"
+cd /d "%~dp0"
+npm run start:desktop
 
