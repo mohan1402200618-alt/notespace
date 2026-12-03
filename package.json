@@ -1,0 +1,16 @@
+{
+  "name": "note-sharing-system",
+  "version": "1.0.0",
+  "description": "A desktop app for creating, organizing, and sharing notes.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^39.2.0"
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
+  }
+}
+
