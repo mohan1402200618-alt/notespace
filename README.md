@@ -16,9 +16,11 @@ A browser based notes app for writing, organizing, and sharing notes. It can be 
 
 ## Open the web app
 
-The public website is published from this repository with GitHub Pages:
+The intended website address is:
 
 **https://mohan1402200618-alt.github.io/notespace/**
+
+To make it live the first time, open **Settings → Pages** in this repository, set **Source** to **GitHub Actions**, then run **Deploy Notespace to GitHub Pages** from the Actions tab. New changes deploy automatically after that.
 
 To run it locally, install [Node.js](https://nodejs.org/), open a terminal in this folder, and run:
 
