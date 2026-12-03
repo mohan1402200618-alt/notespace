@@ -1,0 +1,19 @@
+{
+  "name": "Notespace — Note Sharing System",
+  "short_name": "Notespace",
+  "description": "A simple, private notes workspace that saves on your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#6558e8",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
