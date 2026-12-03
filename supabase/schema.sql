@@ -11,6 +11,7 @@ create table if not exists public.notespace_notes (
 );
 
 alter table public.notespace_notes enable row level security;
+revoke all on public.notespace_notes from anon;
 grant select, insert, update, delete on public.notespace_notes to authenticated;
 drop policy if exists "Owners manage their Notespace notes" on public.notespace_notes;
 create policy "Owners manage their Notespace notes"
@@ -25,6 +26,7 @@ create table if not exists public.notespace_folders (
 );
 
 alter table public.notespace_folders enable row level security;
+revoke all on public.notespace_folders from anon;
 grant select, insert, update, delete on public.notespace_folders to authenticated;
 drop policy if exists "Owners manage their Notespace folders" on public.notespace_folders;
 create policy "Owners manage their Notespace folders"
@@ -41,6 +43,7 @@ create table if not exists public.notespace_shares (
 );
 
 alter table public.notespace_shares enable row level security;
+revoke all on public.notespace_shares from anon;
 grant select, insert, update, delete on public.notespace_shares to authenticated;
 drop policy if exists "Owners manage their Notespace share links" on public.notespace_shares;
 create policy "Owners manage their Notespace share links"

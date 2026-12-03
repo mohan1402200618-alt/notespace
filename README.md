@@ -34,7 +34,7 @@ GitHub Pages hosts the app files. Supabase provides sign-in and the protected da
 1. Create a Supabase project.
 2. In its **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). The tables use row-level security so users can access only their own notes and folders.
 3. In Supabase **Authentication → URL Configuration**, set the site URL and allowed redirect URL to `https://mohan1402200618-alt.github.io/notespace/`.
-4. In **Project Settings → API**, copy the project URL and the public **anon/publishable** key into `cloud-config.js`.
+4. In **Project Settings → API Keys** (or the project **Connect** dialog), copy the project URL and the public **publishable** key into `cloud-config.js`. The older **anon** key also works.
 5. Commit the configured file to this public repository. Then open the app, create an account, and sign in.
 
 The URL and anon/publishable key are intended for browser apps. **Never put a `service_role` or secret key in `cloud-config.js` or this repository.** Database access relies on the included row-level security policies.
