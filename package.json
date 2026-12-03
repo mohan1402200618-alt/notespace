@@ -1,17 +1,9 @@
 {
-  "name": "note-sharing-system",
+  "name": "notespace-web",
   "version": "1.0.0",
-  "description": "A browser based notes app, with an optional Electron desktop wrapper.",
-  "main": "main.js",
+  "private": true,
+  "description": "A browser based notes app.",
   "scripts": {
-    "start": "node server.js",
-    "start:desktop": "electron ."
-  },
-  "devDependencies": {
-    "electron": "^39.2.0"
-  },
-  "allowScripts": {
-    "electron@39.8.10": true
+    "start": "node server.js"
   }
 }
-
