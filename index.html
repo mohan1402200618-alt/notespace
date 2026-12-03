@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f4f6f8">
+  <meta name="description" content="A simple, private notes workspace that saves on your device.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
   <title>Note Sharing System</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -63,6 +67,11 @@
     <div class="lock-card"><div class="brand-mark">N</div><h1>Notespace is locked</h1><p>Enter your passphrase to unlock your notes.</p><input id="unlock-passphrase" type="password" autocomplete="current-password" placeholder="Passphrase"><button class="primary-button" id="unlock-button">Unlock notes</button><small id="lock-message"></small></div>
   </section>
   <script src="renderer.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
 </body>
 </html>
 
