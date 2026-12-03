@@ -2,10 +2,12 @@ const STORAGE_KEY = 'note-sharing-system-v1';
 const FOLDERS_KEY = 'note-sharing-system-folders-v1';
 const LOCK_KEY = 'note-sharing-system-lock-v1';
 const ENCRYPTED_KEY = 'note-sharing-system-encrypted-v1';
+const DELETED_KEY = 'notespace-deleted-notes-v1';
 let lockRecord = loadLockRecord();
 let passwordKey = null;
 let notes = lockRecord ? [] : loadNotes();
 let folders = lockRecord ? [] : loadFolders();
+let tombstones = loadTombstones();
 let editingId = null;
 let currentView = 'all';
 let activeFolder = '';
@@ -33,6 +35,7 @@ function loadFolders() {
   catch { return []; }
 }
 function loadLockRecord() { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || 'null'); } catch { return null; } }
+function loadTombstones() { try { return JSON.parse(localStorage.getItem(DELETED_KEY) || '{}') || {}; } catch { return {}; } }
 function toBase64(bytes) {
   const data = new Uint8Array(bytes); let binary = '';
   for (let offset = 0; offset < data.length; offset += 0x8000) binary += String.fromCharCode(...data.subarray(offset, offset + 0x8000));
@@ -49,12 +52,37 @@ async function encryptPayload(key, payload) {
   return { iv: toBase64(iv), data: toBase64(data) };
 }
 async function persist() {
-  if (!passwordKey) { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); return; }
-  localStorage.setItem(ENCRYPTED_KEY, JSON.stringify(await encryptPayload(passwordKey, { notes, folders })));
+  if (!passwordKey) localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+  else localStorage.setItem(ENCRYPTED_KEY, JSON.stringify(await encryptPayload(passwordKey, { notes, folders })));
+  localStorage.setItem(DELETED_KEY, JSON.stringify(tombstones));
+  queueCloudSync();
 }
 async function persistFolders() {
   if (passwordKey) localStorage.setItem(ENCRYPTED_KEY, JSON.stringify(await encryptPayload(passwordKey, { notes, folders })));
   else localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
+  queueCloudSync();
+}
+function setCloudStatus(message) { const node = $('cloud-status'); if (node) node.textContent = message; }
+function applyCloudMerge(result) {
+  notes = result.notes; folders = result.folders; tombstones = result.tombstones;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+  localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
+  localStorage.setItem(DELETED_KEY, JSON.stringify(tombstones));
+  render();
+  setCloudStatus(`Synced ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
+}
+async function runCloudSync() {
+  if (!window.NotespaceCloud?.configured()) throw new Error('Cloud sync needs its one-time database setup.');
+  if (lockRecord) throw new Error('Turn off the device passphrase lock before cloud sync. Your locked notes stay on this device.');
+  setCloudStatus('Syncing notes…');
+  const result = await window.NotespaceCloud.sync({ notes, folders, tombstones });
+  applyCloudMerge(result);
+}
+function queueCloudSync() {
+  if (!window.NotespaceCloud?.configured() || !window.NotespaceCloud.getSession) return;
+  window.NotespaceCloud.scheduleSync(() => ({ notes, folders, tombstones }), (result) => {
+    try { applyCloudMerge(result); } catch { setCloudStatus('Sync finished, but this device could not save the merged notes. Export a backup.'); }
+  }, (error) => setCloudStatus(`Saved here. Sync will retry: ${error.message}`));
 }
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -99,11 +127,11 @@ function render() {
   els.count.textContent = notes.length;
   els.resultCount.textContent = `${visible.length} ${visible.length === 1 ? 'note' : 'notes'}`;
   els.grid.innerHTML = visible.map((note) => `
-    <article class="note-card ${note.pinned ? 'is-pinned' : ''}" data-open="${escapeHtml(note.id)}" tabindex="0">
+    <article class="note-card ${note.pinned ? 'is-pinned' : ''}" data-open="${escapeHtml(note.id)}">
       <h3>${note.pinned ? '<span class="pin-mark">★ </span>' : ''}${escapeHtml(note.title || 'Untitled note')}</h3>
       <div class="note-preview">${escapeHtml(note.body || 'No content yet.')}</div>
       <div class="note-meta"><div class="tags">${(note.tags || []).slice(0, 3).map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join('')}${note.imported ? '<span class="shared-label">Imported</span>' : ''}</div><span class="note-date">${formatDate(note.updatedAt)}</span></div>
-      <div class="note-actions"><div class="note-toolbar"><button data-pin="${escapeHtml(note.id)}">${note.pinned ? 'Unpin' : 'Pin'}</button><button data-history="${escapeHtml(note.id)}">History</button><button data-export="${escapeHtml(note.id)}">Export</button></div><button class="small-button" data-share="${escapeHtml(note.id)}">Share</button><button class="small-button" data-edit="${escapeHtml(note.id)}">Edit</button><button class="delete-button" data-delete="${escapeHtml(note.id)}">Delete</button></div>
+      <div class="note-actions"><div class="note-toolbar"><button aria-label="${note.pinned ? 'Unpin' : 'Pin'} ${escapeHtml(note.title || 'note')}" data-pin="${escapeHtml(note.id)}">${note.pinned ? 'Unpin' : 'Pin'}</button><button aria-label="History for ${escapeHtml(note.title || 'note')}" data-history="${escapeHtml(note.id)}">History</button><button aria-label="Export ${escapeHtml(note.title || 'note')}" data-export="${escapeHtml(note.id)}">Export</button></div><button class="small-button" aria-label="Share ${escapeHtml(note.title || 'note')}" data-share="${escapeHtml(note.id)}">Share</button>${note.shareToken ? `<button class="small-button" aria-label="Revoke share link for ${escapeHtml(note.title || 'note')}" data-unshare="${escapeHtml(note.id)}">Unshare</button>` : ''}<button class="small-button" aria-label="Edit ${escapeHtml(note.title || 'note')}" data-edit="${escapeHtml(note.id)}">Edit</button><button class="delete-button" aria-label="Delete ${escapeHtml(note.title || 'note')}" data-delete="${escapeHtml(note.id)}">Delete</button></div>
     </article>`).join('');
   const noNotes = visible.length === 0;
   els.empty.hidden = !noNotes; els.grid.hidden = noNotes;
@@ -141,7 +169,7 @@ function readEditor() {
     tags: els.tags.value.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0, 10),
     folder: els.folder.value, pinned: existing?.pinned || false,
     createdAt: existing?.createdAt || now, updatedAt: now,
-    shared: existing?.shared || false, imported: existing?.imported || false,
+    shared: existing?.shared || false, imported: existing?.imported || false, shareToken: existing?.shareToken || '',
     history: existing?.history || []
   };
 }
@@ -217,7 +245,7 @@ async function importNote(file) {
     await persist(); currentView = 'shared'; activeFolder = ''; render();
   } catch (error) { window.alert(error.message || 'Could not import this note file.'); }
 }
-function setTheme(dark) { document.body.classList.toggle('dark', dark); localStorage.setItem('note-sharing-theme', dark ? 'dark' : 'light'); $('theme-toggle').textContent = dark ? '☀' : '☾'; }
+function setTheme(dark) { document.body.classList.toggle('dark', dark); localStorage.setItem('note-sharing-theme', dark ? 'dark' : 'light'); $('theme-toggle').textContent = dark ? '☀' : '☾'; $('theme-toggle').setAttribute('aria-pressed', String(dark)); }
 function showLockedScreen(message = '') {
   $('app-shell').hidden = true; $('lock-screen').hidden = false; $('lock-message').textContent = message;
   $('unlock-passphrase').value = ''; $('unlock-passphrase').focus();
@@ -254,6 +282,116 @@ async function enableLock() {
     window.alert('Your notes are now encrypted on this device. If you forget the passphrase, they cannot be recovered.');
   } catch { window.alert('Could not enable the passphrase lock.'); }
 }
+
+function updateCloudControls(active) {
+  const configured = window.NotespaceCloud?.configured();
+  const email = $('cloud-email'); const password = $('cloud-password');
+  const signIn = $('cloud-sign-in'); const signUp = $('cloud-sign-up');
+  $('cloud-guide').hidden = Boolean(configured);
+  $('cloud-sync-now').hidden = !configured || !active;
+  $('cloud-sign-out').hidden = !configured || !active;
+  email.hidden = !configured || Boolean(active); password.hidden = !configured || Boolean(active);
+  signIn.hidden = !configured || Boolean(active); signUp.hidden = !configured || Boolean(active);
+  if (!configured) setCloudStatus('One-time setup is needed for accounts and cloud sync. Your notes remain saved on this device.');
+  else if (active) setCloudStatus(`Signed in as ${active.user?.email || 'your account'}.`);
+  else setCloudStatus('Sign in to sync your notes across devices.');
+}
+async function syncFromAccount() {
+  if (!window.NotespaceCloud?.configured()) return;
+  const active = await window.NotespaceCloud.getSession();
+  if (!active) { updateCloudControls(null); return; }
+  try { await runCloudSync(); }
+  catch (error) { setCloudStatus(error.message); }
+}
+async function initializeCloud() {
+  const provider = window.NotespaceCloud;
+  if (!provider?.configured()) updateCloudControls(null);
+  else {
+    const active = await provider.getSession();
+    updateCloudControls(active);
+    if (active) void syncFromAccount();
+  }
+  const pageUrl = new URL(location.href);
+  const token = pageUrl.searchParams.get('share') || new URLSearchParams(pageUrl.hash.slice(1)).get('share');
+  if (token) void showSharedLink(token);
+}
+async function showSharedLink(token) {
+  $('app-shell').hidden = true;
+  $('shared-note-screen').hidden = false;
+  $('close-shared-note').focus();
+  $('shared-note-status').textContent = 'Loading the shared note…';
+  try {
+    const note = await window.NotespaceCloud.getSharedNote(token);
+    if (!note || typeof note.title !== 'string' || typeof note.body !== 'string') throw new Error('This link is invalid or has been turned off.');
+    $('shared-note-title').textContent = note.title || 'Untitled note';
+    $('shared-note-body').textContent = note.body;
+    $('shared-note-tags').textContent = (note.tags || []).join(' · ');
+    $('shared-note-status').textContent = 'Anyone with this link can view this note.';
+    $('import-shared-note').hidden = Boolean(lockRecord);
+    if (lockRecord) $('shared-note-status').textContent = 'Unlock or remove this device’s passphrase lock before saving a copy here.';
+    $('import-shared-note').onclick = async () => {
+      const now = new Date().toISOString();
+      notes.unshift({ id: crypto.randomUUID(), title: note.title.slice(0, 120), body: note.body, tags: Array.isArray(note.tags) ? note.tags.filter((tag) => typeof tag === 'string').slice(0, 10) : [], createdAt: now, updatedAt: now, imported: true, pinned: false, history: [] });
+      try { await persist(); currentView = 'shared'; closeSharedView(); }
+      catch { showNotice('Could not save this note on this device. Check available storage.'); }
+    };
+  } catch (error) {
+    $('shared-note-title').textContent = 'Shared note unavailable';
+    $('shared-note-body').textContent = '';
+    $('shared-note-status').textContent = error.message;
+  }
+}
+function closeSharedView() {
+  history.replaceState(null, '', location.pathname);
+  $('shared-note-screen').hidden = true;
+  if (lockRecord && !passwordKey) showLockedScreen();
+  else { $('app-shell').hidden = false; render(); }
+}
+function showNotice(message) {
+  const notice = $('app-notice'); notice.textContent = message; notice.hidden = false;
+  clearTimeout(showNotice.timer); showNotice.timer = setTimeout(() => { notice.hidden = true; }, 5000);
+}
+async function shareNote(note) {
+  if (!note) return;
+  if (!window.NotespaceCloud?.configured() || !(await window.NotespaceCloud.getSession())) {
+    downloadNote(note);
+    showNotice('A note file was downloaded. Connect cloud sync and sign in to create a web link.');
+    return;
+  }
+  try {
+    await runCloudSync();
+    const token = note.shareToken || await window.NotespaceCloud.createShare(note.id);
+    note.shareToken = token; note.updatedAt = new Date().toISOString(); await persist(); render();
+    const url = new URL(location.href); url.search = ''; url.hash = new URLSearchParams({ share: token }).toString();
+    const link = url.toString();
+    if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(link); showNotice('View-only link copied. Anyone holding it can read this note.'); }
+    else window.prompt('Copy this view-only link. Anyone holding it can read this note:', link);
+  } catch (error) { showNotice(`Could not create a link: ${error.message}`); }
+}
+
+$('cloud-sign-in').addEventListener('click', async () => {
+  try {
+    if (!$('cloud-email').value.trim() || !$('cloud-password').value) throw new Error('Enter your email and password first.');
+    const session = await window.NotespaceCloud.signIn($('cloud-email').value.trim(), $('cloud-password').value);
+    $('cloud-password').value = ''; updateCloudControls(session); await syncFromAccount();
+  } catch (error) { setCloudStatus(error.message); }
+});
+$('cloud-sign-up').addEventListener('click', async () => {
+  try {
+    if (!$('cloud-email').value.trim() || $('cloud-password').value.length < 8) throw new Error('Enter your email and a password with at least 8 characters.');
+    const result = await window.NotespaceCloud.signUp($('cloud-email').value.trim(), $('cloud-password').value);
+    $('cloud-password').value = '';
+    const session = await window.NotespaceCloud.getSession(); updateCloudControls(session);
+    if (session) await syncFromAccount(); else setCloudStatus(result.user ? 'Check your email for a confirmation link, then sign in here.' : 'Account created. Check your email to continue.');
+  } catch (error) { setCloudStatus(error.message); }
+});
+$('cloud-sign-out').addEventListener('click', async () => {
+  try { await window.NotespaceCloud.signOut(); updateCloudControls(null); setCloudStatus('Signed out. Your notes remain on this device.'); }
+  catch (error) { setCloudStatus(error.message); }
+});
+$('cloud-sync-now').addEventListener('click', syncFromAccount);
+$('cloud-password').addEventListener('keydown', (event) => { if (event.key === 'Enter') $('cloud-sign-in').click(); });
+$('close-shared-note').addEventListener('click', closeSharedView);
 
 $('new-note').addEventListener('click', () => openEditor());
 $('create-note').addEventListener('click', () => openEditor());
@@ -310,23 +448,34 @@ $('unlock-button').addEventListener('click', unlockNotes);
 $('unlock-passphrase').addEventListener('keydown', (event) => { if (event.key === 'Enter') unlockNotes(); });
 $('import-note').addEventListener('click', () => $('import-file').click());
 $('import-file').addEventListener('change', (event) => { const file = event.target.files[0]; if (file) importNote(file); event.target.value = ''; });
-els.grid.addEventListener('click', (event) => {
+els.grid.addEventListener('click', async (event) => {
   const id = event.target.closest('[data-open]')?.dataset.open;
   const note = notes.find((item) => item.id === id);
   const share = event.target.closest('[data-share]'); const edit = event.target.closest('[data-edit]');
-  const remove = event.target.closest('[data-delete]'); const pin = event.target.closest('[data-pin]');
+  const remove = event.target.closest('[data-delete]'); const pin = event.target.closest('[data-pin]'); const unshare = event.target.closest('[data-unshare]');
   const history = event.target.closest('[data-history]'); const exp = event.target.closest('[data-export]');
-  if (share) return downloadNote(notes.find((item) => item.id === share.dataset.share));
+  if (share) return void shareNote(notes.find((item) => item.id === share.dataset.share));
+  if (unshare) {
+    const item = notes.find((entry) => entry.id === unshare.dataset.unshare);
+    if (item && window.confirm('Turn off the view-only link? Anyone who has it will lose access.')) {
+      try { await window.NotespaceCloud.revokeShare(item.id); item.shareToken = ''; item.updatedAt = new Date().toISOString(); await persist(); render(); showNotice('Share link turned off.'); }
+      catch (error) { showNotice(`Could not turn off the link: ${error.message}`); }
+    }
+    return;
+  }
   if (edit) return openEditor(notes.find((item) => item.id === edit.dataset.edit));
-  if (pin) { const item = notes.find((n) => n.id === pin.dataset.pin); if (item) item.pinned = !item.pinned; void persist(); render(); return; }
+  if (pin) { const item = notes.find((n) => n.id === pin.dataset.pin); if (item) { item.pinned = !item.pinned; item.updatedAt = new Date().toISOString(); } void persist(); render(); return; }
   if (history) { const item = notes.find((entry) => entry.id === history.dataset.history); if (item) { openEditor(item); showHistory(item); } return; }
   if (exp) return exportText(notes.find((item) => item.id === exp.dataset.export));
-  if (remove) { const item = notes.find((n) => n.id === remove.dataset.delete); if (item && window.confirm(`Delete “${item.title}”?`)) { notes = notes.filter((n) => n.id !== item.id); void persist(); render(); } return; }
+  if (remove) { const item = notes.find((n) => n.id === remove.dataset.delete); if (item && window.confirm(`Delete “${item.title}”?`)) { tombstones[item.id] = new Date().toISOString(); notes = notes.filter((n) => n.id !== item.id); void persist(); render(); } return; }
   if (note) openEditor(note);
 });
-els.grid.addEventListener('keydown', (event) => {
-  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('.note-card')) { event.preventDefault(); openEditor(notes.find((note) => note.id === event.target.dataset.open)); }
-});
+document.addEventListener('online', () => { void syncFromAccount(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void syncFromAccount(); });
+window.addEventListener('unhandledrejection', (event) => { console.error('Notespace operation failed:', event.reason); showNotice('That action did not finish. Your last saved notes are still on this device.'); });
+window.addEventListener('error', () => showNotice('Notespace hit a problem. Refresh the page if it does not recover.'));
+setInterval(() => { if (document.visibilityState === 'visible') void syncFromAccount(); }, 30000);
 setTheme(localStorage.getItem('note-sharing-theme') === 'dark');
 if (lockRecord) showLockedScreen(); else render();
+void initializeCloud();
 

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'notespace-shell-v1';
-const APP_SHELL = ['./', './index.html', './styles.css', './renderer.js', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'notespace-shell-v2';
+const APP_SHELL = ['./', './index.html', './styles.css', './cloud-config.js', './cloud.js', './renderer.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL.map((path) => new URL(path, self.registration.scope)))));

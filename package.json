@@ -2,8 +2,9 @@
   "name": "notespace-web",
   "version": "1.0.0",
   "private": true,
-  "description": "A browser based notes app.",
+  "description": "A browser-based notes workspace.",
   "scripts": {
     "start": "node server.js"
   }
 }
+

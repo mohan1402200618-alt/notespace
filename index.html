@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f4f6f8">
-  <meta name="description" content="A simple, private notes workspace that saves on your device.">
+  <meta name="description" content="A private notes workspace with offline access, secure sign-in, cloud sync, and shareable links.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icon.svg">
-  <title>Note Sharing System</title>
+  <title>Notespace — your notes, wherever you are</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -19,6 +19,20 @@
       <div class="nav-label">YOUR SPACE</div>
       <button class="nav-item active" id="all-notes"><span>▤</span> All notes <span class="count" id="note-count">0</span></button>
       <button class="nav-item" id="shared-notes"><span>↗</span> Shared with me</button>
+      <details class="sync-card">
+        <summary id="sync-heading">Cloud sync</summary>
+        <div class="sync-card-body">
+        <p id="cloud-status" role="status" aria-live="polite">Your notes are saved on this device.</p>
+        <a id="cloud-guide" href="https://github.com/mohan1402200618-alt/notespace#enable-accounts-sync-and-sharing" target="_blank" rel="noreferrer">One-time setup guide</a>
+        <div id="cloud-auth-controls">
+          <label for="cloud-email">Email</label><input id="cloud-email" type="email" autocomplete="email" placeholder="you@example.com">
+          <label for="cloud-password">Password</label><input id="cloud-password" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+          <div class="cloud-buttons"><button class="small-button" id="cloud-sign-in">Sign in</button><button class="small-button" id="cloud-sign-up">Create account</button></div>
+          <button class="small-button" id="cloud-sign-out" hidden>Sign out</button>
+          <button class="small-button" id="cloud-sync-now" hidden>Sync now</button>
+        </div>
+        </div>
+      </details>
       <div class="folder-heading"><span class="nav-label">FOLDERS</span><button class="folder-add" id="add-folder" title="Add folder" aria-label="Add folder">＋</button></div>
       <div id="folder-list" class="folder-list"></div>
       <button class="nav-item" id="remove-lock" hidden>Remove passphrase lock</button>
@@ -32,7 +46,7 @@
       <header class="topbar">
         <div class="breadcrumbs">My workspace <span>/</span> <strong id="view-title">All notes</strong></div>
         <div class="top-actions">
-          <label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="Search notes..."></label>
+          <label class="search-box"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search notes" placeholder="Search notes..."></label>
           <select id="sort-notes" class="toolbar-select" aria-label="Sort notes"><option value="updated">Recently edited</option><option value="created">Date created</option><option value="title">Title</option></select>
           <select id="tag-filter" class="toolbar-select" aria-label="Filter by tag"><option value="">All tags</option></select>
           <button class="icon-button" id="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">☾</button>
@@ -48,7 +62,7 @@
           <button class="primary-button" id="create-note">＋ Create note</button>
         </div>
 
-        <section id="editor" class="editor-card" hidden>
+        <section id="editor" class="editor-card" aria-label="Note editor" hidden>
           <input id="note-title" class="title-input" maxlength="120" placeholder="Note title" aria-label="Note title">
           <input id="note-tags" class="tags-input" placeholder="Add tags, separated by commas" aria-label="Note tags">
           <label class="folder-picker">Folder <select id="note-folder"><option value="">No folder</option></select></label>
@@ -63,9 +77,20 @@
       </section>
     </main>
   </div>
-  <section id="lock-screen" class="lock-screen" hidden>
-    <div class="lock-card"><div class="brand-mark">N</div><h1>Notespace is locked</h1><p>Enter your passphrase to unlock your notes.</p><input id="unlock-passphrase" type="password" autocomplete="current-password" placeholder="Passphrase"><button class="primary-button" id="unlock-button">Unlock notes</button><small id="lock-message"></small></div>
+  <section id="lock-screen" class="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title" hidden>
+    <div class="lock-card"><div class="brand-mark" aria-hidden="true">N</div><h1 id="lock-title">Notespace is locked</h1><p>Enter your passphrase to unlock your notes.</p><input id="unlock-passphrase" type="password" autocomplete="current-password" placeholder="Passphrase" aria-label="Passphrase"><button class="primary-button" id="unlock-button">Unlock notes</button><small id="lock-message" role="status" aria-live="polite"></small></div>
   </section>
+  <section id="shared-note-screen" class="shared-note-screen" role="dialog" aria-modal="true" aria-labelledby="shared-note-title" hidden>
+    <article class="shared-note-card">
+      <p class="eyebrow">SHARED WITH YOU</p><h1 id="shared-note-title">Loading shared note…</h1>
+      <div id="shared-note-tags" class="tags"></div><pre id="shared-note-body"></pre>
+      <p id="shared-note-status" role="status" aria-live="polite"></p>
+      <div class="shared-note-actions"><button class="text-button" id="close-shared-note">Back to Notespace</button><button class="primary-button" id="import-shared-note" hidden>Save a copy</button></div>
+    </article>
+  </section>
+  <div id="app-notice" class="app-notice" role="status" aria-live="polite" hidden></div>
+  <script src="cloud-config.js"></script>
+  <script src="cloud.js"></script>
   <script src="renderer.js"></script>
   <script>
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

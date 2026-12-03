@@ -1,7 +1,7 @@
 {
-  "name": "Notespace — Note Sharing System",
+  "name": "Notespace — Notes and Ideas",
   "short_name": "Notespace",
-  "description": "A simple, private notes workspace that saves on your device.",
+  "description": "A private notes workspace with offline access, cloud sync, and shareable links.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
