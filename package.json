@@ -1,10 +1,11 @@
 {
   "name": "note-sharing-system",
   "version": "1.0.0",
-  "description": "A desktop app for creating, organizing, and sharing notes.",
+  "description": "A browser based notes app, with an optional Electron desktop wrapper.",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "node server.js",
+    "start:desktop": "electron ."
   },
   "devDependencies": {
     "electron": "^39.2.0"
