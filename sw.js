@@ -1,4 +1,4 @@
-const CACHE_NAME = 'notespace-shell-v4';
+const CACHE_NAME = 'notespace-shell-v5';
 const APP_SHELL = ['./', './index.html', './styles.css', './cloud-config.js', './cloud.js', './renderer.js', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
