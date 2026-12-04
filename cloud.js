@@ -134,7 +134,7 @@
     if (!configured()) throw new Error('Online sharing has not been connected yet.');
     const response = await fetch(`${baseUrl}/rest/v1/rpc/get_notespace_shared_note`, {
       method: 'POST', headers: { apikey: anonKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ share_token: token })
+      body: JSON.stringify({ requested_token: token })
     });
     return parseResponse(response);
   }
